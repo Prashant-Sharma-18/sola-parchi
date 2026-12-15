@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0B0B10;color:#F3F2F8;font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:oklch(0.78 0.14 300)}a:hover{color:#fff}
+button{font-family:inherit;cursor:pointer}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+</style>
+</helmet>
+<div style="padding:28px 28px 48px; display:flex; flex-direction:column; gap:22px; max-width:1500px; margin:0 auto">
+
+  <div style="display:flex; flex-wrap:wrap; gap:18px 32px; align-items:flex-end; justify-content:space-between">
+    <div style="display:flex; flex-direction:column; gap:6px; max-width:620px">
+      <div style="font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#9A98AC; font-weight:600">Interactive prototype · simulated multi-device</div>
+      <h1 style="margin:0; font-size:30px; font-weight:700; letter-spacing:-.02em">Sola Parchi</h1>
+      <p style="margin:0; font-size:13.5px; line-height:1.55; color:#B8B6C8; text-wrap:pretty">Three phones below share one live room; five more players are simulated. Rules assumed from your notes: 12 numbered chits, every player draws one per round, chits are revealed in the order the host sets, highest chit takes the stake. Elimination variant drops the lowest chit each round. Host phone controls everything; player phones update instantly.</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap">
+      <div style="display:flex; align-items:center; gap:10px; padding:10px 14px; background:#15151E; border:1px solid #23232F; border-radius:12px">
+        <span style="width:8px; height:8px; border-radius:50%; background:oklch(0.78 0.17 150); animation:pulse 1.6s ease-in-out infinite; display:inline-block"></span>
+        <span style="font-size:13px; font-weight:600">Room {{ roomCode }}</span>
+        <span style="font-size:13px; color:#9A98AC">{{ deviceCount }} devices · synced</span>
+      </div>
+      <div style="display:flex; background:#15151E; border:1px solid #23232F; border-radius:12px; padding:4px; gap:4px">
+        <button onClick="{{ setInternet }}" style="border:0; border-radius:9px; padding:8px 14px; font-size:13px; font-weight:600; background: {{ internetBg }}; color: {{ internetFg }}">Internet</button>
+        <button onClick="{{ setBluetooth }}" style="border:0; border-radius:9px; padding:8px 14px; font-size:13px; font-weight:600; background: {{ bluetoothBg }}; color: {{ bluetoothFg }}">Bluetooth</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:28px; justify-content:center; align-items:flex-start">
+    <sc-for list="{{ devices }}" as="d" hint-placeholder-count="3">
+      <div style="display:flex; flex-direction:column; gap:10px; align-items:center">
+        <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:#9A98AC">
+          <span style="width:18px; height:18px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:#0B0B10; background: {{ d.color }}">{{ d.initial }}</span>
+          <span style="font-weight:600; color:#F3F2F8">{{ d.name }}</span>
+          <span>· {{ d.role }}</span>
+        </div>
+        <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" width="{{ 360 }}" height="{{ 760 }}" hint-size="360px,760px">
+          <div style="min-height:100%; padding:62px 16px 44px; display:flex; flex-direction:column; gap:14px; background:#0F0F16; color:#F3F2F8; font-family:'DM Sans',system-ui,sans-serif">
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px">
+              <div style="display:flex; align-items:center; gap:8px; padding:6px 10px; background:#181822; border-radius:999px; font-size:12px; color:#B8B6C8">
+                <span style="width:6px; height:6px; border-radius:50%; background:oklch(0.78 0.17 150); display:inline-block"></span>
+                {{ modeLabel }} · {{ roomCode }}
+              </div>
+              <div style="display:flex; align-items:center; gap:8px">
+                <sc-if value="{{ d.isHost }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ d.togglePlayersSheet }}" style="border:1px solid #2A2A38; background:#181822; color:#F3F2F8; border-radius:999px; padding:6px 10px; font-size:12px; font-weight:600">Players</button>
+                </sc-if>
+                <button onClick="{{ d.toggleProfile }}" style="border:0; padding:0; width:32px; height:32px; border-radius:50%; font-size:13px; font-weight:700; color:#0B0B10; background: {{ d.color }}">{{ d.initial }}</button>
+              </div>
+            </div>
+
+            <sc-if value="{{ d.kicked }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; color:#9A98AC">
+                <div style="font-size:40px">✕</div>
+                <div style="font-size:18px; font-weight:700; color:#F3F2F8">Removed from room</div>
+                <div style="font-size:13px">The host removed you. Ask for the room code to rejoin.</div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ d.showProfile }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; gap:14px; padding:18px; background:#181822; border-radius:18px">
+                <div style="display:flex; align-items:center; gap:14px">
+                  <div style="width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; color:#0B0B10; background: {{ d.color }}">{{ d.initial }}</div>
+                  <div style="display:flex; flex-direction:column; gap:2px">
+                    <div style="font-size:18px; font-weight:700">{{ d.name }}</div>
+                    <div style="font-size:12.5px; color:#9A98AC">{{ d.role }} · seat {{ d.seat }}</div>
+                  </div>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px">
+                  <div style="padding:12px; background:#0F0F16; border-radius:12px; text-align:center"><div style="font-size:20px; font-weight:700">{{ d.score }}</div><div style="font-size:11px; color:#9A98AC">Score</div></div>
+                  <div style="padding:12px; background:#0F0F16; border-radius:12px; text-align:center"><div style="font-size:20px; font-weight:700">{{ d.wins }}</div><div style="font-size:11px; color:#9A98AC">Round wins</div></div>
+                  <div style="padding:12px; background:#0F0F16; border-radius:12px; text-align:center"><div style="font-size:20px; font-weight:700">{{ d.rank }}</div><div style="font-size:11px; color:#9A98AC">Rank</div></div>
+                </div>
+                <button onClick="{{ d.toggleProfile }}" style="border:0; background:#23232F; color:#F3F2F8; border-radius:12px; padding:12px; font-size:14px; font-weight:600; min-height:44px">Back to game</button>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ d.showPlayersSheet }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; gap:10px; padding:16px; background:#181822; border-radius:18px">
+                <div style="display:flex; justify-content:space-between; align-items:center">
+                  <div style="font-size:15px; font-weight:700">Manage players</div>
+                  <button onClick="{{ d.togglePlayersSheet }}" style="border:0; background:transparent; color:#9A98AC; font-size:13px; padding:6px">Done</button>
+                </div>
+                <sc-for list="{{ d.manageList }}" as="p" hint-placeholder-count="4">
+                  <div style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #23232F">
+                    <span style="width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#0B0B10; background: {{ p.color }}">{{ p.initial }}</span>
+                    <span style="flex:1; font-size:14px; font-weight:600">{{ p.name }}</span>
+                    <span style="font-size:11px; color:#9A98AC">{{ p.tag }}</span>
+                    <button onClick="{{ p.onMute }}" style="border:1px solid #2A2A38; background:transparent; color:#F3F2F8; border-radius:8px; padding:6px 9px; font-size:11px; font-weight:600">{{ p.muteLabel }}</button>
+                    <button onClick="{{ p.onKick }}" style="border:0; background:oklch(0.62 0.2 25 / 0.18); color:oklch(0.8 0.15 25); border-radius:8px; padding:6px 9px; font-size:11px; font-weight:600">Kick</button>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ d.showLobby }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; flex-direction:column; gap:14px; flex:1">
+                <div style="padding:20px; background:linear-gradient(160deg, oklch(0.42 0.18 300), oklch(0.3 0.12 300)); border-radius:20px; display:flex; flex-direction:column; gap:6px">
+                  <div style="font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:oklch(0.88 0.06 300); font-weight:600">Room code</div>
+                  <div style="font-size:34px; font-weight:700; letter-spacing:.08em">{{ roomCode }}</div>
+                  <div style="font-size:13px; color:oklch(0.9 0.04 300)">{{ joinHint }}</div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:baseline">
+                  <div style="font-size:14px; font-weight:700">Players</div>
+                  <div style="font-size:12px; color:#9A98AC">{{ playerCount }} joined</div>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px">
+                  <sc-for list="{{ roster }}" as="p" hint-placeholder-count="8">
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:6px">
+                      <span style="width:44px; height:44px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; color:#0B0B10; background: {{ p.color }}">{{ p.initial }}</span>
+                      <span style="font-size:11.5px; color:#B8B6C8">{{ p.name }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="flex:1"></div>
+                <sc-if value="{{ d.isHost }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ startSetup }}" style="border:0; background:oklch(0.62 0.2 300); color:#fff; border-radius:14px; padding:15px; font-size:15px; font-weight:700; min-height:48px">Set rules & start</button>
+                </sc-if>
+                <sc-if value="{{ d.isPlayer }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:14px; background:#181822; border-radius:14px; font-size:13.5px; color:#B8B6C8; text-align:center">Waiting for host to start…</div>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ d.showSetup }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; gap:12px; flex:1">
+                <div style="font-size:20px; font-weight:700; letter-spacing:-.01em">Game rules</div>
+                <sc-if value="{{ d.isHost }}" hint-placeholder-val="{{ false }}">
+                  <sc-for list="{{ ruleGroups }}" as="g" hint-placeholder-count="5">
+                    <div style="display:flex; flex-direction:column; gap:6px">
+                      <div style="font-size:12px; color:#9A98AC; font-weight:600">{{ g.label }}</div>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap">
+                        <sc-for list="{{ g.options }}" as="o" hint-placeholder-count="3">
+                          <button onClick="{{ o.onPick }}" style="flex:1; min-width:70px; min-height:40px; border-radius:10px; font-size:13px; font-weight:600; border:1px solid {{ o.bd }}; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-for>
+                  <div style="flex:1"></div>
+                  <button onClick="{{ startRound }}" style="border:0; background:oklch(0.62 0.2 300); color:#fff; border-radius:14px; padding:15px; font-size:15px; font-weight:700; min-height:48px">Start round 1</button>
+                </sc-if>
+                <sc-if value="{{ d.isPlayer }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex; flex-direction:column; gap:8px">
+                    <sc-for list="{{ ruleSummary }}" as="r" hint-placeholder-count="5">
+                      <div style="display:flex; justify-content:space-between; padding:12px 14px; background:#181822; border-radius:12px; font-size:13.5px">
+                        <span style="color:#9A98AC">{{ r.k }}</span><span style="font-weight:600">{{ r.v }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                  <div style="flex:1"></div>
+                  <div style="padding:14px; background:#181822; border-radius:14px; font-size:13.5px; color:#B8B6C8; text-align:center">Host is setting the rules — updates live</div>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ d.showDraw }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; gap:12px; flex:1">
+                <div style="display:flex; justify-content:space-between; align-items:center">
+                  <div style="display:flex; flex-direction:column">
+                    <div style="font-size:12px; color:#9A98AC; font-weight:600">Round {{ round }} of {{ totalRounds }}</div>
+                    <div style="font-size:20px; font-weight:700">{{ d.drawTitle }}</div>
+                  </div>
+                  <div style="width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; border:3px solid {{ timerColor }}">{{ timeLeft }}</div>
+                </div>
+                <div style="height:6px; background:#181822; border-radius:999px; overflow:hidden"><div style="height:100%; background:oklch(0.62 0.2 300); border-radius:999px; transition:width .4s ease; width: {{ drawPct }}"></div></div>
+                <div style="font-size:12.5px; color:#9A98AC">{{ drawnCount }} drawn{{ pausedNote }}</div>
+                <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; flex:1; align-content:start">
+                  <sc-for list="{{ d.chits }}" as="c" hint-placeholder-count="12">
+                    <button onClick="{{ c.onPick }}" style="position:relative; aspect-ratio:3/4; border-radius:8px; border:0; padding:0; transition:transform .3s ease, opacity .3s; transform: {{ c.transform }}; opacity: {{ c.opacity }}; background:linear-gradient(135deg,#F7F2E8 0%,#E9E1D2 50%,#F2ECDF 100%); box-shadow: {{ c.shadow }}">
+                      <span style="position:absolute; left:50%; top:8%; bottom:8%; width:1px; background:rgba(0,0,0,.12)"></span>
+                      <span style="position:absolute; top:50%; left:8%; right:8%; height:1px; background:rgba(0,0,0,.08)"></span>
+                      <sc-if value="{{ c.taken }}" hint-placeholder-val="{{ false }}">
+                        <span style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center">
+                          <span style="width:30px; height:30px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#0B0B10; box-shadow:0 2px 6px rgba(0,0,0,.3); background: {{ c.ownerColor }}">{{ c.ownerInitial }}</span>
+                        </span>
+                      </sc-if>
+                    </button>
+                  </sc-for>
+                </div>
+                <sc-if value="{{ d.isHost }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex; gap:8px">
+                    <button onClick="{{ togglePause }}" style="flex:1; border:1px solid #2A2A38; background:#181822; color:#F3F2F8; border-radius:12px; padding:12px; font-size:14px; font-weight:600; min-height:44px">{{ pauseLabel }}</button>
+                    <button onClick="{{ restart }}" style="flex:1; border:1px solid #2A2A38; background:#181822; color:#F3F2F8; border-radius:12px; padding:12px; font-size:14px; font-weight:600; min-height:44px">Restart</button>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ d.showReveal }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; gap:12px; flex:1">
+                <div style="display:flex; flex-direction:column">
+                  <div style="font-size:12px; color:#9A98AC; font-weight:600">Round {{ round }} of {{ totalRounds }} · {{ revealLabel }}</div>
+                  <div style="font-size:20px; font-weight:700">{{ revealTitle }}</div>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; align-content:start">
+                  <sc-for list="{{ reveals }}" as="r" hint-placeholder-count="8">
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:6px">
+                      <div style="width:100%; aspect-ratio:3/4; perspective:400px">
+                        <div style="position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform .6s cubic-bezier(.2,.8,.2,1); transform: {{ r.flip }}">
+                          <div style="position:absolute; inset:0; border-radius:8px; background:linear-gradient(135deg,#F7F2E8,#E9E1D2); backface-visibility:hidden"></div>
+                          <div style="position:absolute; inset:0; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:700; color:#0B0B10; backface-visibility:hidden; transform:rotateY(180deg); background: {{ r.cardBg }}; box-shadow: {{ r.glow }}">{{ r.n }}</div>
+                        </div>
+                      </div>
+                      <div style="display:flex; align-items:center; gap:4px; font-size:11px; color:#B8B6C8">
+                        <span style="width:8px; height:8px; border-radius:50%; display:inline-block; background: {{ r.color }}"></span>{{ r.name }}
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="flex:1"></div>
+                <sc-if value="{{ showResults }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:16px; border-radius:18px; background:linear-gradient(160deg, oklch(0.42 0.18 300), oklch(0.3 0.12 300)); display:flex; flex-direction:column; gap:10px">
+                    <div style="display:flex; align-items:center; gap:12px">
+                      <span style="width:44px; height:44px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#0B0B10; background: {{ winnerColor }}">{{ winnerInitial }}</span>
+                      <div style="display:flex; flex-direction:column">
+                        <div style="font-size:16px; font-weight:700">{{ winnerName }} wins the round</div>
+                        <div style="font-size:12.5px; color:oklch(0.9 0.04 300)">Chit {{ winnerN }} · {{ gainLabel }}</div>
+                      </div>
+                    </div>
+                    <sc-if value="{{ hasElim }}" hint-placeholder-val="{{ false }}">
+                      <div style="font-size:12.5px; color:oklch(0.9 0.04 300); padding-top:8px; border-top:1px solid rgba(255,255,255,.15)">{{ elimName }} drew chit {{ elimN }} and is out</div>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ d.isHost }}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{ nextRound }}" style="border:0; background:oklch(0.62 0.2 300); color:#fff; border-radius:14px; padding:15px; font-size:15px; font-weight:700; min-height:48px">{{ nextLabel }}</button>
+                  </sc-if>
+                  <sc-if value="{{ d.isPlayer }}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:12px; background:#181822; border-radius:12px; font-size:13px; color:#B8B6C8; text-align:center">Waiting for host…</div>
+                  </sc-if>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ d.showBoard }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; gap:12px; flex:1">
+                <div style="font-size:12px; color:#9A98AC; font-weight:600">Game over · {{ totalRounds }} rounds</div>
+                <div style="font-size:22px; font-weight:700; letter-spacing:-.01em">{{ championName }} takes it</div>
+                <div style="display:flex; flex-direction:column; gap:6px">
+                  <sc-for list="{{ board }}" as="b" hint-placeholder-count="8">
+                    <div style="display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; background: {{ b.rowBg }}">
+                      <span style="width:20px; font-size:13px; font-weight:700; color:#9A98AC">{{ b.rank }}</span>
+                      <span style="width:30px; height:30px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#0B0B10; background: {{ b.color }}">{{ b.initial }}</span>
+                      <span style="flex:1; font-size:14px; font-weight:600">{{ b.name }}</span>
+                      <span style="font-size:11.5px; color:#9A98AC">{{ b.wins }} wins</span>
+                      <span style="font-size:15px; font-weight:700; min-width:48px; text-align:right">{{ b.scoreLabel }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="flex:1"></div>
+                <sc-if value="{{ d.isHost }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ restart }}" style="border:0; background:oklch(0.62 0.2 300); color:#fff; border-radius:14px; padding:15px; font-size:15px; font-weight:700; min-height:48px">Play again</button>
+                </sc-if>
+              </div>
+            </sc-if>
+
+          </div>
+        </x-import>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:8px; max-width:720px; margin:0 auto; width:100%">
+    <div style="font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:#9A98AC; font-weight:600">Sync log</div>
+    <sc-for list="{{ logLines }}" as="l" hint-placeholder-count="3">
+      <div style="display:flex; gap:12px; font-size:12.5px; color:#B8B6C8; padding:6px 0; border-bottom:1px solid #1B1B25"><span style="color:#9A98AC; min-width:34px; font-weight:600">{{ l.t }}</span><span>{{ l.m }}</span></div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;playerDevices&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:2,&quot;min&quot;:1,&quot;max&quot;:3,&quot;step&quot;:1,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Simulation&quot;},&quot;botSpeed&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:900,&quot;options&quot;:[600,900,1500],&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Simulation&quot;}}">
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = this.fresh('internet'); this.ticks = 0; }
+  fresh(mode) {
+    const seed = [['Arjun','oklch(0.72 0.16 300)'],['Priya','oklch(0.72 0.17 40)'],['Rahul','oklch(0.78 0.13 190)'],['Meera','oklch(0.84 0.15 85)'],['Kabir','oklch(0.72 0.13 250)'],['Sana','oklch(0.74 0.16 350)'],['Dev','oklch(0.82 0.16 130)'],['Isha','oklch(0.74 0.15 55)']];
+    return {
+      phase: 'lobby', paused: false, mode: mode || 'internet',
+      rules: { chits: 12, rounds: 5, timer: 30, stakeType: 'points', stake: 10, variant: 'highest', reveal: 'ascending' },
+      players: seed.map((s, i) => ({ id: 'p' + (i + 1), name: s[0], color: s[1], seat: i + 1, score: 0, wins: 0, muted: false, kicked: false, isHost: i === 0, eliminated: false })),
+      round: 1, slots: [], picks: {}, order: [], revealed: 0, timeLeft: 30, last: null, profile: null, sheet: null,
+      log: [{ t: 'Lobby', m: 'Room SOLA-4821 created by Arjun · 8 devices connected' }]
+    };
+  }
+  componentDidMount() { this.timer = setInterval(() => this.tick(), 300); }
+  componentWillUnmount() { clearInterval(this.timer); }
+  addLog(st, m) { return [{ t: st.phase === 'lobby' || st.phase === 'setup' ? 'Lobby' : 'R' + st.round, m }].concat(st.log).slice(0, 8); }
+  active(st) { return st.players.filter(p => !p.kicked && !p.eliminated); }
+  humanCount() { return 1 + Math.max(1, Math.min(3, this.props.playerDevices ?? 2)); }
+  isBot(p) { return p.seat > this.humanCount(); }
+  shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  tick() {
+    this.ticks++;
+    const st = this.state;
+    if (st.phase === 'draw' && !st.paused) {
+      const botEvery = Math.max(1, Math.round((this.props.botSpeed ?? 900) / 300));
+      if (this.ticks % botEvery === 0) {
+        const bot = this.active(st).find(p => this.isBot(p) && !Object.values(st.picks).includes(p.id));
+        if (bot) { const free = st.slots.map((_, i) => i).filter(i => st.picks[i] == null); this.pick(free[Math.floor(Math.random() * free.length)], bot.id); return; }
+      }
+      if (this.ticks % 3 === 0) {
+        if (st.timeLeft <= 1) this.setState(s => this.finishDraw({ ...s, timeLeft: 0 }));
+        else this.setState(s => ({ timeLeft: s.timeLeft - 1 }));
+      }
+    } else if (st.phase === 'reveal' && this.ticks % 3 === 0) {
+      if (st.revealed < st.order.length) this.setState(s => ({ revealed: s.revealed + 1 }));
+      else this.setState(s => this.results(s));
+    }
+  }
+  pick(i, pid) {
+    this.setState(s => {
+      if (s.phase !== 'draw' || s.paused || s.picks[i] != null || Object.values(s.picks).includes(pid)) return null;
+      const p = s.players.find(x => x.id === pid);
+      const picks = { ...s.picks, [i]: pid };
+      let n = { picks, log: this.addLog(s, p.name + ' drew a chit') };
+      if (Object.keys(picks).length >= this.active(s).length) n = this.finishDraw({ ...s, ...n });
+      return n;
+    });
+  }
+  finishDraw(s) {
+    const picks = { ...s.picks };
+    const free = s.slots.map((_, i) => i).filter(i => picks[i] == null);
+    this.shuffle(free);
+    this.active(s).forEach(p => { if (!Object.values(picks).includes(p.id)) picks[free.pop()] = p.id; });
+    let order = Object.entries(picks).map(([i, pid]) => ({ pid, n: s.slots[i], seat: s.players.find(p => p.id === pid).seat }));
+    if (s.rules.reveal === 'ascending') order.sort((a, b) => a.n - b.n);
+    else if (s.rules.reveal === 'seat') order.sort((a, b) => a.seat - b.seat);
+    else this.shuffle(order);
+    return { picks, order, revealed: 0, phase: 'reveal', log: this.addLog(s, 'All chits drawn · revealing ' + s.rules.reveal) };
+  }
+  results(s) {
+    const sorted = [...s.order].sort((a, b) => b.n - a.n);
+    const win = sorted[0], low = sorted[sorted.length - 1];
+    const elim = s.rules.variant === 'lowest' && this.active(s).length > 2 ? low : null;
+    const players = s.players.map(p => p.id === win.pid ? { ...p, score: p.score + s.rules.stake, wins: p.wins + 1 } : (elim && p.id === elim.pid ? { ...p, eliminated: true } : p));
+    const wn = s.players.find(p => p.id === win.pid).name;
+    return { phase: 'results', players, last: { win, elim }, log: this.addLog(s, wn + ' wins round ' + s.round + ' with chit ' + win.n) };
+  }
+  renderVals() {
+    const st = this.state, r = st.rules, byId = id => st.players.find(p => p.id === id);
+    const acc = 'oklch(0.62 0.2 300)';
+    const set = patch => this.setState(patch);
+    const setRule = (k, v) => this.setState(s => ({ rules: { ...s.rules, [k]: v }, log: this.addLog(s, 'Host set ' + k + ' → ' + v) }));
+    const startRound = () => this.setState(s => ({ phase: 'draw', paused: false, slots: this.shuffle(Array.from({ length: s.rules.chits }, (_, i) => i + 1)), picks: {}, order: [], revealed: 0, timeLeft: s.rules.timer, last: null, sheet: null, log: this.addLog({ ...s, phase: 'draw' }, 'Round ' + s.round + ' started · ' + s.rules.chits + ' chits on the table') }));
+    const active = this.active(st);
+    const done = st.round >= r.rounds || active.length <= 1;
+    const nextRound = () => done ? set({ phase: 'leaderboard' }) : this.setState(s => { const n = { round: s.round + 1 }; return { ...n, ...(() => { const s2 = { ...s, ...n }; return { phase: 'draw', paused: false, slots: this.shuffle(Array.from({ length: s2.rules.chits }, (_, i) => i + 1)), picks: {}, order: [], revealed: 0, timeLeft: s2.rules.timer, last: null, log: this.addLog(s2, 'Round ' + s2.round + ' started') }; })() }; });
+    const ranked = [...st.players].filter(p => !p.kicked).sort((a, b) => b.score - a.score || b.wins - a.wins);
+    const opt = (k, vals, labels) => vals.map((v, i) => { const on = r[k] === v; return { label: labels ? labels[i] : String(v), onPick: () => setRule(k, v), bg: on ? acc : '#181822', fg: on ? '#fff' : '#B8B6C8', bd: on ? acc : '#2A2A38' }; });
+    const stakeLabel = v => r.stakeType === 'rupees' ? '₹' + v : v + ' pts';
+    const variantLabel = r.variant === 'highest' ? 'Highest chit wins' : 'Lowest chit is out';
+    const revealLabel = { ascending: 'Ascending', random: 'Random', seat: 'By seat' }[r.reveal];
+    const drawn = Object.keys(st.picks).length;
+    const rev = st.phase === 'reveal' || st.phase === 'results';
+    const win = st.last && byId(st.last.win.pid), elim = st.last && st.last.elim && byId(st.last.elim.pid);
+    const humans = st.players.slice(0, this.humanCount());
+    const devices = humans.map(me => {
+      const isHost = me.isHost, chosen = Object.values(st.picks).includes(me.id);
+      const view = st.profile === me.id ? 'profile' : (st.sheet === me.id ? 'players' : 'game');
+      const game = view === 'game' && !me.kicked;
+      return {
+        id: me.id, name: me.name, initial: me.name[0], color: me.color, seat: me.seat, role: isHost ? 'Host' : 'Player', isHost, isPlayer: !isHost,
+        score: me.score, wins: me.wins, rank: '#' + (ranked.findIndex(p => p.id === me.id) + 1), kicked: me.kicked,
+        showProfile: view === 'profile', showPlayersSheet: view === 'players' && isHost,
+        toggleProfile: () => set({ profile: st.profile === me.id ? null : me.id, sheet: null }),
+        togglePlayersSheet: () => set({ sheet: st.sheet === me.id ? null : me.id, profile: null }),
+        showLobby: game && st.phase === 'lobby', showSetup: game && st.phase === 'setup', showDraw: game && st.phase === 'draw', showReveal: game && rev, showBoard: game && st.phase === 'leaderboard',
+        drawTitle: me.eliminated ? 'You are out — watching' : chosen ? 'Chit picked · waiting' : 'Pick a chit',
+        chits: st.slots.map((n, i) => { const owner = st.picks[i] != null && byId(st.picks[i]); const mine = owner && owner.id === me.id; return { i, taken: !!owner, ownerInitial: owner ? owner.name[0] : '', ownerColor: owner ? owner.color : '', onPick: () => this.pick(i, me.id), transform: mine ? 'translateY(-6px) scale(1.04)' : owner ? 'scale(.94)' : 'none', opacity: owner && !mine ? '.75' : '1', shadow: mine ? '0 0 0 3px ' + acc + ', 0 10px 20px rgba(0,0,0,.4)' : '0 4px 10px rgba(0,0,0,.35)' }; }),
+        manageList: st.players.filter(p => !p.kicked && !p.isHost).map(p => ({ name: p.name, initial: p.name[0], color: p.color, tag: p.eliminated ? 'out' : p.muted ? 'muted' : 'seat ' + p.seat, muteLabel: p.muted ? 'Unmute' : 'Mute',
+          onMute: () => this.setState(s => ({ players: s.players.map(x => x.id === p.id ? { ...x, muted: !x.muted } : x), log: this.addLog(s, (p.muted ? 'Unmuted ' : 'Muted ') + p.name) })),
+          onKick: () => this.setState(s => { const picks = {}; Object.entries(s.picks).forEach(([i, pid]) => { if (pid !== p.id) picks[i] = pid; }); return { players: s.players.map(x => x.id === p.id ? { ...x, kicked: true } : x), picks, log: this.addLog(s, 'Host removed ' + p.name + ' from the room') }; }) }))
+      };
+    });
+    return {
+      roomCode: 'SOLA-4821', deviceCount: st.players.filter(p => !p.kicked).length, modeLabel: st.mode === 'bluetooth' ? 'Bluetooth' : 'Online',
+      joinHint: st.mode === 'bluetooth' ? 'Nearby phones join automatically over Bluetooth' : 'Share this code · players join at solaparchi.app',
+      setInternet: () => set({ mode: 'internet' }), setBluetooth: () => set({ mode: 'bluetooth' }),
+      internetBg: st.mode === 'internet' ? acc : 'transparent', internetFg: st.mode === 'internet' ? '#fff' : '#9A98AC',
+      bluetoothBg: st.mode === 'bluetooth' ? acc : 'transparent', bluetoothFg: st.mode === 'bluetooth' ? '#fff' : '#9A98AC',
+      devices, roster: st.players.filter(p => !p.kicked).map(p => ({ name: p.name, initial: p.name[0], color: p.color })), playerCount: st.players.filter(p => !p.kicked).length,
+      startSetup: () => this.setState(s => ({ phase: 'setup', log: this.addLog(s, 'Host opened rule setup') })), startRound, nextRound,
+      restart: () => this.setState(s => ({ ...this.fresh(s.mode), log: this.addLog(s, 'Host restarted the game') })),
+      togglePause: () => this.setState(s => ({ paused: !s.paused, log: this.addLog(s, s.paused ? 'Host resumed' : 'Host paused the game') })),
+      pauseLabel: st.paused ? 'Resume' : 'Pause', pausedNote: st.paused ? ' · paused by host' : '',
+      ruleGroups: [
+        { label: 'Chits', options: opt('chits', [8, 12, 16]) },
+        { label: 'Rounds', options: opt('rounds', [3, 5, 8]) },
+        { label: 'Draw timer', options: opt('timer', [15, 30, 60], ['15s', '30s', '60s']) },
+        { label: 'Stake type', options: opt('stakeType', ['points', 'rupees'], ['Points', '₹ Money']) },
+        { label: 'Stake per round', options: opt('stake', [10, 50, 100], [stakeLabel(10), stakeLabel(50), stakeLabel(100)]) },
+        { label: 'Variant', options: opt('variant', ['highest', 'lowest'], ['Highest wins', 'Elimination']) },
+        { label: 'Reveal order', options: opt('reveal', ['ascending', 'random', 'seat'], ['Ascending', 'Random', 'By seat']) }
+      ],
+      ruleSummary: [{ k: 'Chits', v: r.chits }, { k: 'Rounds', v: r.rounds }, { k: 'Draw timer', v: r.timer + 's' }, { k: 'Stake', v: stakeLabel(r.stake) }, { k: 'Variant', v: variantLabel }, { k: 'Reveal', v: revealLabel }],
+      round: st.round, totalRounds: r.rounds, timeLeft: st.timeLeft, timerColor: st.timeLeft <= 5 ? 'oklch(0.65 0.2 25)' : acc,
+      drawPct: (active.length ? Math.round(drawn / active.length * 100) : 0) + '%', drawnCount: drawn + '/' + active.length,
+      revealLabel, revealTitle: st.phase === 'results' ? 'Round over' : 'Revealing chits…',
+      reveals: st.order.map((o, i) => { const p = byId(o.pid); const shown = i < st.revealed; const top = st.phase === 'results' && st.last && o.pid === st.last.win.pid; return { name: p.name, color: p.color, n: o.n, flip: shown ? 'rotateY(180deg)' : 'none', cardBg: top ? 'oklch(0.84 0.15 85)' : '#F7F2E8', glow: top ? '0 0 0 3px oklch(0.84 0.15 85), 0 10px 24px rgba(0,0,0,.4)' : '0 4px 10px rgba(0,0,0,.35)' }; }),
+      showResults: st.phase === 'results', winnerName: win ? win.name : '', winnerInitial: win ? win.name[0] : '', winnerColor: win ? win.color : '', winnerN: st.last ? st.last.win.n : '',
+      gainLabel: '+' + stakeLabel(r.stake), hasElim: !!elim, elimName: elim ? elim.name : '', elimN: st.last && st.last.elim ? st.last.elim.n : '',
+      nextLabel: done ? 'Show leaderboard' : 'Start round ' + (st.round + 1),
+      championName: ranked[0] ? ranked[0].name : '', board: ranked.map((p, i) => ({ rank: i + 1, name: p.name, initial: p.name[0], color: p.color, wins: p.wins, scoreLabel: stakeLabel(p.score), rowBg: i === 0 ? 'oklch(0.62 0.2 300 / 0.22)' : '#181822' })),
+      logLines: st.log
+    };
+  }
+}
+</script>
+</body>
+</html>

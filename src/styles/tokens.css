@@ -1,0 +1,363 @@
+:root {
+  --bg-page: #0B0B10;
+  --bg-screen: #0F0F16;
+  --surface: #181822;
+  --surface-elevated: #1E1E2B;
+  --border: #23232F;
+  --border-strong: #2E2E3E;
+
+  --text-primary: #F3F2F8;
+  --text-secondary: #B8B6C8;
+  --text-muted: #9A98AC;
+
+  --accent: oklch(0.62 0.2 300);
+  --accent-dark: oklch(0.46 0.19 300);
+  --accent-soft: oklch(0.62 0.2 300 / 0.22);
+  --hero-gradient: linear-gradient(155deg, oklch(0.44 0.19 300), oklch(0.28 0.13 300));
+  --success: oklch(0.78 0.17 150);
+  --danger: oklch(0.65 0.2 25);
+  --danger-soft: oklch(0.62 0.2 25 / 0.18);
+  --danger-text: oklch(0.8 0.15 25);
+  --gold: oklch(0.84 0.15 85);
+  --gold-dark: oklch(0.66 0.14 85);
+  --gold-soft: oklch(0.84 0.15 85 / 0.18);
+  --silver: #C9CEDB;
+  --bronze: #D48E5B;
+
+  --paper-gradient: linear-gradient(145deg, #FBF6EC 0%, #EDE4D3 52%, #F4EDE0 100%);
+  --paper-back: linear-gradient(145deg, #FBF6EC, #E6DCC9);
+
+  --shadow-chit: 0 6px 14px rgba(0, 0, 0, 0.45), 0 2px 0 #C9BEA8, inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --shadow-chit-selected: 0 0 0 3px oklch(0.62 0.2 300), 0 14px 26px rgba(0, 0, 0, 0.55);
+  --shadow-winner: 0 0 0 3px oklch(0.84 0.15 85), 0 14px 30px oklch(0.84 0.15 85 / 0.35);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+input {
+  font-family: inherit;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.7); }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes urgentPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes floatUpFade {
+  0% { opacity: 0; transform: translateY(12px) scale(0.7); }
+  15% { opacity: 1; transform: translateY(0) scale(1.1); }
+  80% { opacity: 1; transform: translateY(-90px) scale(1); }
+  100% { opacity: 0; transform: translateY(-130px) scale(0.85); }
+}
+
+@keyframes confettiDrop {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(380px) rotate(540deg); opacity: 0; }
+}
+
+@keyframes spotlightPop {
+  0% { transform: scale(0.9); }
+  55% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+.app-viewport {
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 50% 0%, oklch(0.32 0.13 300 / 0.32), transparent 58%),
+    radial-gradient(ellipse at 50% 100%, oklch(0.24 0.09 160 / 0.16), transparent 55%),
+    var(--bg-page);
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #12121B 0%, var(--bg-screen) 28%);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 22px;
+  gap: 12px;
+  position: relative;
+  overflow-x: hidden;
+}
+
+@media (min-width: 560px) {
+  .app-viewport {
+    padding: 20px 16px;
+    align-items: center;
+  }
+  .app-shell {
+    min-height: 810px;
+    max-height: 94dvh;
+    border-radius: 30px;
+    border: 1px solid var(--border-strong);
+    box-shadow:
+      0 30px 80px rgba(0, 0, 0, 0.72),
+      0 0 0 1px rgba(255, 255, 255, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    overflow-y: auto;
+  }
+}
+
+/* Felt tabletop mat for Draw, Reveal & Title */
+.game-table {
+  position: relative;
+  border-radius: 22px;
+  padding: 14px;
+  background:
+    radial-gradient(circle at 50% 40%, #1F2D27 0%, #131B19 68%, #0E1315 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03),
+    inset 0 14px 36px rgba(0, 0, 0, 0.5),
+    0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.game-table::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 16px;
+  border: 1px dashed rgba(240, 198, 64, 0.18);
+  pointer-events: none;
+}
+
+/* Ticket-style hero room code card */
+.ticket-card {
+  position: relative;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--hero-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 30px oklch(0.3 0.15 300 / 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.ticket-card::after {
+  content: '';
+  position: absolute;
+  top: -40%;
+  right: -20%;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 70%);
+  pointer-events: none;
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  animation: pulse 1.6s ease-in-out infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.pulse-dot.offline {
+  background: var(--danger);
+  animation: none;
+}
+
+.timer-urgent {
+  animation: urgentPulse 0.85s ease-in-out infinite;
+}
+
+.float-emblem {
+  animation: floatSlow 3.4s ease-in-out infinite;
+}
+
+/* 3D Beveled Mobile Game Primary CTA */
+.primary-btn {
+  width: 100%;
+  min-height: 50px;
+  padding: 13px 18px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, oklch(0.68 0.21 300) 0%, oklch(0.58 0.21 300) 100%);
+  color: #fff;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border-bottom: 3px solid var(--accent-dark);
+  box-shadow: 0 8px 20px oklch(0.55 0.2 300 / 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.primary-btn:hover:not(:disabled) {
+  box-shadow: 0 10px 24px oklch(0.58 0.21 300 / 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.primary-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+
+.primary-btn:disabled {
+  opacity: 0.42;
+  box-shadow: none;
+  border-bottom-color: transparent;
+}
+
+/* 3D Beveled Secondary Game Button */
+.secondary-btn {
+  min-height: 44px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--border-strong);
+  border-bottom: 3px solid #101018;
+  background: linear-gradient(180deg, var(--surface-elevated), var(--surface));
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.secondary-btn:hover:not(:disabled) {
+  background: var(--border);
+}
+
+.secondary-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+
+.card-flip-wrap {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  perspective: 520px;
+}
+
+.card-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.card-flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.card-flip-front {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 700;
+  color: #0B0B10;
+}
+
+.chit-btn {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  background: var(--paper-gradient);
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s ease, box-shadow 0.24s ease;
+  box-shadow: var(--shadow-chit);
+  overflow: hidden;
+}
+
+.chit-btn:hover:not(:disabled) {
+  transform: translateY(-5px) scale(1.04) rotate(0deg) !important;
+  box-shadow: 0 12px 22px rgba(0, 0, 0, 0.55), 0 0 0 2px oklch(0.62 0.2 300 / 0.6) !important;
+}
+
+.chit-btn:active:not(:disabled) {
+  transform: scale(0.94) !important;
+}
+
+/* Folded corner dog-ear on paper chits */
+.parchi-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 15px;
+  height: 15px;
+  background: linear-gradient(225deg, rgba(0, 0, 0, 0.16) 50%, rgba(255, 255, 255, 0.7) 50%);
+  border-bottom-left-radius: 4px;
+  pointer-events: none;
+}
+
+.chit-crease-v {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  bottom: 8%;
+  width: 1px;
+  background: rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+
+.chit-crease-h {
+  position: absolute;
+  top: 50%;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.08);
+  pointer-events: none;
+}
+
+.animate-in {
+  animation: fadeSlideIn 0.22s ease-out both;
+}
+
+.animate-spotlight {
+  animation: spotlightPop 0.35s ease-out both;
+}
