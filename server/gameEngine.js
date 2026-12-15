@@ -95,22 +95,24 @@ export function minChitsForCount(count) {
   return 16;
 }
 
-export function createRoom({ code, mode = 'internet', hostName, socketId = null }) {
+export function createRoom({ code, mode = 'internet', hostName, color = null, socketId = null }) {
   const cleanName = String(hostName || 'Host').trim().slice(0, 18) || 'Host';
   const hostId = `p_${crypto.randomUUID().slice(0, 8)}`;
   const token = crypto.randomUUID();
+  const chosenColor = AVATAR_COLORS.includes(color) ? color : AVATAR_COLORS[0];
   const host = {
     id: hostId,
     token,
     socketId,
     name: cleanName,
     seat: 1,
-    color: AVATAR_COLORS[0],
+    color: chosenColor,
     score: 0,
     wins: 0,
     streak: 0,
     bestStreak: 0,
     powerupUsed: false,
+    spectating: false,
     muted: false,
     kicked: false,
     eliminated: false,
@@ -125,6 +127,7 @@ export function createRoom({ code, mode = 'internet', hostName, socketId = null 
     hostId,
     phase: 'lobby',
     paused: false,
+    suddenDeath: false,
     rules: { ...DEFAULT_RULES },
     players: [host],
     round: 1,
@@ -144,13 +147,14 @@ export function createRoom({ code, mode = 'internet', hostName, socketId = null 
   return { room, player: host };
 }
 
-export function joinRoom(room, { name, socketId = null, isBot = false }) {
+export function joinRoom(room, { name, color = null, socketId = null, isBot = false }) {
   const currentPlayers = getRoomPlayers(room);
   if (currentPlayers.length >= 16) {
     return { error: 'Room is full (max 16 players).' };
   }
-  if (room.phase !== 'lobby' && room.phase !== 'setup') {
-    return { error: 'Game already in progress. Wait for the next game.' };
+  const midGame = room.phase !== 'lobby' && room.phase !== 'setup';
+  if (midGame && isBot) {
+    return { error: 'Cannot add bots mid-game.' };
   }
 
   const usedSeats = new Set(currentPlayers.map((p) => p.seat));
@@ -164,33 +168,40 @@ export function joinRoom(room, { name, socketId = null, isBot = false }) {
   }
   if (!cleanName) cleanName = `Player ${seat}`;
 
+  const chosenColor = AVATAR_COLORS.includes(color)
+    ? color
+    : AVATAR_COLORS[(seat - 1) % AVATAR_COLORS.length];
+
   const player = {
     id: `${isBot ? 'bot' : 'p'}_${crypto.randomUUID().slice(0, 8)}`,
     token: crypto.randomUUID(),
     socketId,
     name: cleanName,
     seat,
-    color: AVATAR_COLORS[(seat - 1) % AVATAR_COLORS.length],
+    color: chosenColor,
     score: 0,
     wins: 0,
     streak: 0,
     bestStreak: 0,
     powerupUsed: false,
+    spectating: midGame,
     muted: false,
     kicked: false,
-    eliminated: false,
+    eliminated: midGame,
     connected: true,
     isHost: false,
     isBot,
   };
 
   room.players.push(player);
-  const minChits = minChitsForCount(currentPlayers.length + 1);
-  if (room.rules.chits < minChits) {
-    room.rules.chits = minChits;
+  if (!midGame) {
+    const minChits = minChitsForCount(currentPlayers.length + 1);
+    if (room.rules.chits < minChits) {
+      room.rules.chits = minChits;
+    }
   }
 
-  addLog(room, `${cleanName} joined${isBot ? ' (bot)' : ''}`);
+  addLog(room, `${cleanName} joined${isBot ? ' (bot)' : midGame ? ' (spectating)' : ''}`);
   return { player };
 }
 
@@ -440,6 +451,23 @@ export function nextRound(room, playerId) {
   const active = getActivePlayers(room);
   const isGameOver = room.round >= room.rules.rounds || active.length <= 1;
   if (isGameOver) {
+    // Check for Sudden Death tie-breaker at the top
+    const contenders = room.players.filter((p) => !p.kicked && !p.spectating);
+    const topScore = Math.max(0, ...contenders.map((p) => p.score));
+    const tiedTop = contenders.filter((p) => p.score === topScore);
+
+    if (topScore > 0 && tiedTop.length >= 2) {
+      room.suddenDeath = true;
+      const tiedIds = new Set(tiedTop.map((p) => p.id));
+      for (const p of room.players) {
+        if (!p.kicked) p.eliminated = !tiedIds.has(p.id);
+      }
+      room.round += 1;
+      addLog(room, `Tie at ${topScore}! Sudden Death between ${tiedTop.map((p) => p.name).join(' & ')}`);
+      return startRound(room, playerId);
+    }
+
+    room.suddenDeath = false;
     room.phase = 'leaderboard';
     addLog(room, 'Game over · final leaderboard');
     return { ok: true, gameOver: true };
@@ -457,10 +485,12 @@ export function restartGame(room, playerId) {
     p.streak = 0;
     p.bestStreak = 0;
     p.powerupUsed = false;
+    p.spectating = false;
     p.eliminated = false;
   }
   room.phase = 'lobby';
   room.paused = false;
+  room.suddenDeath = false;
   room.round = 1;
   room.slots = [];
   room.picks = {};
@@ -481,8 +511,10 @@ export function rematchGame(room, playerId) {
     p.streak = 0;
     p.bestStreak = 0;
     p.powerupUsed = false;
+    p.spectating = false;
     p.eliminated = false;
   }
+  room.suddenDeath = false;
   room.round = 1;
   room.history = [];
   return startRound(room, playerId);
@@ -552,6 +584,7 @@ export function sanitizeRoomForClient(room) {
     hostId: room.hostId,
     phase: room.phase,
     paused: room.paused,
+    suddenDeath: Boolean(room.suddenDeath),
     rules: room.rules,
     players: room.players
       .filter((p) => !p.kicked)

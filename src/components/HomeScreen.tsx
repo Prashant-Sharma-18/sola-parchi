@@ -4,15 +4,26 @@ import { isWebBluetoothSupported, scanForSolaRoom } from '../utils/bluetooth';
 import { getServerUrl, isNativeApp, setServerUrl } from '../utils/socket';
 import { Icon3DBluetooth, Icon3DBot, Icon3DGlobe, IconBackArrow } from './Icons3D';
 
+const AVATAR_SWATCHES = [
+  'oklch(0.72 0.16 300)',
+  'oklch(0.72 0.17 40)',
+  'oklch(0.78 0.13 190)',
+  'oklch(0.84 0.15 85)',
+  'oklch(0.72 0.13 250)',
+  'oklch(0.74 0.16 350)',
+  'oklch(0.82 0.16 130)',
+  'oklch(0.74 0.15 55)',
+];
+
 interface HomeScreenProps {
   initialRoomCode: string;
   initialName: string;
   connected: boolean;
   error: string | null;
   busy: boolean;
-  onCreate: (name: string, mode: RoomMode) => void;
-  onJoin: (code: string, name: string) => void;
-  onQuickSolo: (name: string) => void;
+  onCreate: (name: string, mode: RoomMode, color: string) => void;
+  onJoin: (code: string, name: string, color: string) => void;
+  onQuickSolo: (name: string, color: string) => void;
   onBack: () => void;
 }
 
@@ -31,6 +42,7 @@ export function HomeScreen({
   const [name, setName] = useState(initialName);
   const [code, setCode] = useState(initialRoomCode);
   const [mode, setMode] = useState<RoomMode>('internet');
+  const [color, setColor] = useState(AVATAR_SWATCHES[0]);
   const [btStatus, setBtStatus] = useState<string | null>(null);
   const [btScanning, setBtScanning] = useState(false);
   const [serverInput, setServerInput] = useState(() => getServerUrl());
@@ -47,7 +59,7 @@ export function HomeScreen({
         setCode(res.roomCode);
         setBtStatus(`Paired with ${res.deviceName} · found ${res.roomCode}`);
         if (name.trim() && connected && !busy) {
-          onJoin(res.roomCode, name.trim());
+          onJoin(res.roomCode, name.trim(), color);
         }
       } else {
         setBtStatus(`Connected to ${res.deviceName}, but no Sola Parchi room broadcast was found. Enter the code or scan the host QR.`);
@@ -65,9 +77,9 @@ export function HomeScreen({
     if (!connected || busy) return;
     const cleanName = name.trim() || 'Player';
     if (tab === 'create') {
-      onCreate(cleanName, mode);
+      onCreate(cleanName, mode, color);
     } else {
-      onJoin(code.trim(), cleanName);
+      onJoin(code.trim(), cleanName, color);
     }
   };
 
@@ -291,7 +303,7 @@ export function HomeScreen({
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>Your name</label>
+          <label style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>Your name &amp; color</label>
           <input
             type="text"
             maxLength={18}
@@ -311,6 +323,29 @@ export function HomeScreen({
               outline: 'none',
             }}
           />
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, paddingTop: 2 }}>
+            {AVATAR_SWATCHES.map((swatch) => {
+              const selected = color === swatch;
+              return (
+                <button
+                  key={swatch}
+                  type="button"
+                  onClick={() => setColor(swatch)}
+                  aria-label="Pick avatar color"
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: '50%',
+                    background: swatch,
+                    border: selected ? '2.5px solid #fff' : '2px solid transparent',
+                    boxShadow: selected ? '0 0 0 2px var(--accent)' : 'none',
+                    transform: selected ? 'scale(1.12)' : 'scale(1)',
+                    transition: 'transform 0.12s ease',
+                  }}
+                />
+              );
+            })}
+          </div>
         </div>
 
         {tab === 'join' ? (
@@ -466,7 +501,7 @@ export function HomeScreen({
             type="button"
             className="secondary-btn"
             disabled={!connected || busy}
-            onClick={() => onQuickSolo(name.trim() || 'Arjun')}
+            onClick={() => onQuickSolo(name.trim() || 'Arjun', color)}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
           >
             <Icon3DBot size={20} />

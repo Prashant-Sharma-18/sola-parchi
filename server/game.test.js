@@ -195,9 +195,11 @@ test('ulta variant, 2x jackpot final round, peek/swap powerups, and rematch', ()
   assert.equal(room.last.win.pid, sortedAsc[0].pid);
   assert.equal(room.history.length, 1);
 
-  // Test Swap in round 2 with 3rd player so draw doesn't end on 2nd pick
-  const p3 = joinRoom(room, { name: 'Rahul' }); // can't join mid-game
-  assert.ok(p3.error);
+  // Late-joiner joins mid-game as a spectator
+  const p3 = joinRoom(room, { name: 'Rahul' });
+  assert.ok(p3.player);
+  assert.equal(p3.player.spectating, true);
+  assert.equal(p3.player.eliminated, true);
 
   // Advance to round 3 (final round -> 2x Jackpot!)
   nextRound(room, host.id);
@@ -230,4 +232,28 @@ test('ulta variant, 2x jackpot final round, peek/swap powerups, and rematch', ()
   assert.equal(swapChit(r2.room, a.id, 1).ok, true);
   assert.equal(r2.room.picks[1], a.id);
   assert.equal(r2.room.picks[0], b.id);
+});
+
+test('sudden death tie-breaker & custom avatar color', () => {
+  const customColor = 'oklch(0.84 0.15 85)';
+  const { room, player: host } = createRoom({ code: 'SOLA-4321', hostName: 'Arjun', color: customColor });
+  assert.equal(host.color, customColor);
+  const p2 = joinRoom(room, { name: 'Priya' }).player;
+
+  startSetup(room, host.id);
+  setRule(room, host.id, 'rounds', 3);
+  setRule(room, host.id, 'jackpotFinal', false);
+  startRound(room, host.id);
+
+  // Force a 2-way tie at 10 points after round 3
+  host.score = 10;
+  p2.score = 10;
+  room.round = 3;
+  room.phase = 'results';
+
+  const res = nextRound(room, host.id);
+  assert.equal(res.ok, true);
+  assert.equal(room.suddenDeath, true);
+  assert.equal(room.phase, 'draw');
+  assert.equal(room.round, 4);
 });

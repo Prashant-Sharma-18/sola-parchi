@@ -42,7 +42,31 @@ class SoundEngine {
     }
   }
 
+  private playPaperRustle() {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const len = Math.floor(ctx.sampleRate * 0.06);
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1800;
+    filter.Q.value = 1.2;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.07;
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+  }
+
   playPick() {
+    this.playPaperRustle();
     this.tone(420, 0.08, 'triangle', 0.1);
     this.tone(640, 0.09, 'sine', 0.07, 0.04);
     this.vibrate(15);
@@ -52,9 +76,10 @@ class SoundEngine {
     this.tone(880, 0.05, 'sine', 0.05);
   }
 
-  playFlip() {
-    this.tone(310, 0.09, 'triangle', 0.06);
-    this.tone(520, 0.08, 'sine', 0.05, 0.05);
+  playFlip(climax = false) {
+    this.playPaperRustle();
+    this.tone(climax ? 440 : 310, 0.09, 'triangle', 0.06);
+    this.tone(climax ? 720 : 520, 0.08, 'sine', 0.05, 0.05);
   }
 
   playWin() {

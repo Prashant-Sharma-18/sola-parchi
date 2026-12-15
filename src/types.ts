@@ -29,6 +29,7 @@ export interface Player {
   streak: number;
   bestStreak: number;
   powerupUsed: boolean;
+  spectating: boolean;
   muted: boolean;
   kicked: boolean;
   eliminated: boolean;
@@ -81,6 +82,7 @@ export interface RoomState {
   hostId: string;
   phase: Phase;
   paused: boolean;
+  suddenDeath: boolean;
   rules: Rules;
   players: Player[];
   round: number;

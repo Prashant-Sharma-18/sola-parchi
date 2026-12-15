@@ -57,7 +57,7 @@ function clearTimers(code) {
   const t = roomTimers.get(code);
   if (!t) return;
   if (t.drawTimer) clearInterval(t.drawTimer);
-  if (t.revealTimer) clearInterval(t.revealTimer);
+  if (t.revealTimer) clearTimeout(t.revealTimer);
   if (t.botTimer) clearTimeout(t.botTimer);
   roomTimers.delete(code);
 }
@@ -73,7 +73,7 @@ function scheduleBotPick(room) {
   );
   if (!pendingBot) return;
 
-  const delay = 600 + Math.floor(Math.random() * 900);
+  const delay = 450 + Math.floor(Math.random() * 1250);
   t.botTimer = setTimeout(() => {
     if (room.phase !== 'draw' || room.paused) return;
     const free = room.slots
@@ -84,6 +84,16 @@ function scheduleBotPick(room) {
     const slot = free[Math.floor(Math.random() * free.length)];
     const res = pickChit(room, pendingBot.id, slot);
     if (res.ok) {
+      // Smarter bots: 20% chance to swap with a taken chit if draw is still ongoing
+      if (!res.finishedDraw && !pendingBot.powerupUsed && Math.random() < 0.2) {
+        const otherSlots = Object.entries(room.picks)
+          .filter(([, pid]) => pid !== pendingBot.id)
+          .map(([idx]) => Number(idx));
+        if (otherSlots.length > 0) {
+          const target = otherSlots[Math.floor(Math.random() * otherSlots.length)];
+          swapChit(room, pendingBot.id, target);
+        }
+      }
       broadcastRoom(room);
       if (res.finishedDraw) {
         startRevealCadence(room);
@@ -124,22 +134,30 @@ function startDrawTimers(room) {
 
 function startRevealCadence(room) {
   clearTimers(room.code);
-  const t = {};
-
-  // Initial pause before first flip so clients render the unflipped grid
-  t.revealTimer = setInterval(() => {
+  const scheduleNext = () => {
     if (room.phase !== 'reveal') {
       clearTimers(room.code);
       return;
     }
-    const { done } = stepReveal(room);
-    broadcastRoom(room);
-    if (done) {
-      clearTimers(room.code);
-    }
-  }, 900);
-
-  roomTimers.set(room.code, t);
+    const remaining = room.order.length - room.revealed;
+    const delay = remaining <= 2 ? 1250 : 820;
+    const t = roomTimers.get(room.code) || {};
+    t.revealTimer = setTimeout(() => {
+      if (room.phase !== 'reveal') {
+        clearTimers(room.code);
+        return;
+      }
+      const { done } = stepReveal(room);
+      broadcastRoom(room);
+      if (done) {
+        clearTimers(room.code);
+      } else {
+        scheduleNext();
+      }
+    }, delay);
+    roomTimers.set(room.code, t);
+  };
+  scheduleNext();
 }
 
 function findSession(socket) {
@@ -189,12 +207,13 @@ app.get('/api/rooms/:code', (req, res) => {
 });
 
 io.on('connection', (socket) => {
-  socket.on('room:create', ({ name, mode }, cb) => {
+  socket.on('room:create', ({ name, mode, color }, cb) => {
     const code = generateRoomCode(new Set(rooms.keys()));
     const { room, player } = createRoom({
       code,
       mode,
       hostName: name,
+      color,
       socketId: socket.id,
     });
     rooms.set(code, room);
@@ -206,12 +225,12 @@ io.on('connection', (socket) => {
     broadcastRoom(room);
   });
 
-  socket.on('room:join', ({ code: rawCode, name }, cb) => {
+  socket.on('room:join', ({ code: rawCode, name, color }, cb) => {
     const code = normalizeRoomCode(rawCode);
     const room = rooms.get(code);
     if (!room) return cb?.({ ok: false, error: `Room ${code || rawCode} not found.` });
 
-    const { player, error } = joinRoom(room, { name, socketId: socket.id });
+    const { player, error } = joinRoom(room, { name, color, socketId: socket.id });
     if (error) return cb?.({ ok: false, error });
 
     socket.join(code);

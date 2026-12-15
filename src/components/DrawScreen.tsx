@@ -43,16 +43,17 @@ export function DrawScreen({
     : '0%';
 
   const hasPicked = pickedIds.has(me.id);
-  const drawTitle =
-    powerMode === 'peek'
-      ? 'Tap a chit to peek'
-      : powerMode === 'swap'
-      ? 'Tap a taken chit to swap'
-      : me.eliminated
-      ? 'You are out — watching'
-      : hasPicked
-      ? 'Chit picked · waiting'
-      : 'Pick a chit';
+  const drawTitle = me.spectating
+    ? 'Spectating · joining next match'
+    : powerMode === 'peek'
+    ? 'Tap a chit to peek'
+    : powerMode === 'swap'
+    ? 'Tap a taken chit to swap'
+    : me.eliminated
+    ? 'You are out — watching'
+    : hasPicked
+    ? 'Chit picked · waiting'
+    : 'Pick a chit';
 
   const isUrgent = room.timeLeft <= 5 && !room.paused;
   const timerColor = room.timeLeft <= 5 ? 'var(--danger)' : 'var(--accent)';
@@ -83,8 +84,22 @@ export function DrawScreen({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
-              R{room.round}/{room.rules.rounds}
+              {room.suddenDeath ? 'Sudden Death' : `R${room.round}/${room.rules.rounds}`}
             </span>
+            {room.suddenDeath && (
+              <span
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  padding: '2px 7px',
+                  borderRadius: 999,
+                  background: 'var(--danger-soft)',
+                  color: 'var(--danger-text)',
+                }}
+              >
+                Tie-Breaker
+              </span>
+            )}
             <span
               style={{
                 display: 'inline-flex',

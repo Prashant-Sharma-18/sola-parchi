@@ -78,7 +78,8 @@ export function App() {
       const prev = prevRoomRef.current;
       if (prev) {
         if (next.phase === 'reveal' && next.revealed > prev.revealed) {
-          sound.playFlip();
+          const isClimax = next.order.length - next.revealed <= 1;
+          sound.playFlip(isClimax);
         } else if (next.phase === 'results' && prev.phase !== 'results') {
           setPeeked(null);
           if (next.last?.elim) sound.playElim();
@@ -143,12 +144,12 @@ export function App() {
     };
   }, [socket]);
 
-  const handleCreate = (name: string, mode: RoomMode) => {
+  const handleCreate = (name: string, mode: RoomMode, color: string) => {
     setError(null);
     setBusy(true);
     socket.emit(
       'room:create',
-      { name, mode },
+      { name, mode, color },
       (res: { ok: boolean; room?: RoomState; playerId?: string; token?: string; error?: string }) => {
         setBusy(false);
         if (!res?.ok || !res.room || !res.playerId || !res.token) {
@@ -165,12 +166,12 @@ export function App() {
     );
   };
 
-  const handleJoin = (code: string, name: string) => {
+  const handleJoin = (code: string, name: string, color: string) => {
     setError(null);
     setBusy(true);
     socket.emit(
       'room:join',
-      { code, name },
+      { code, name, color },
       (res: { ok: boolean; room?: RoomState; playerId?: string; token?: string; error?: string }) => {
         setBusy(false);
         if (!res?.ok || !res.room || !res.playerId || !res.token) {
@@ -187,12 +188,12 @@ export function App() {
     );
   };
 
-  const handleQuickSolo = (name: string) => {
+  const handleQuickSolo = (name: string, color: string) => {
     setError(null);
     setBusy(true);
     socket.emit(
       'room:create',
-      { name, mode: 'internet' },
+      { name, mode: 'internet', color },
       (res: { ok: boolean; room?: RoomState; playerId?: string; token?: string; error?: string }) => {
         setBusy(false);
         if (!res?.ok || !res.room || !res.playerId || !res.token) {
